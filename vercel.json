@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run vercel-build",
+  "regions": ["sin1"],
+  "crons": [{ "path": "/api/cron/subscriptions", "schedule": "17 2 * * *" }]
+}

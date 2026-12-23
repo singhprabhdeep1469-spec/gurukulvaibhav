@@ -1,0 +1,1108 @@
+// Gurukul LMS — database schema
+// All money amounts are stored in the smallest currency unit (paise for INR).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm]
+}
+
+// ───────────────────────────── Users, auth & roles ─────────────────────────────
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  CONTENT_MANAGER
+  ADMIN
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  image          String?
+  passwordHash   String?
+  role           Role      @default(STUDENT)
+  isActive       Boolean   @default(true)
+  sessionVersion Int       @default(0)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  authTokens       AuthToken[]
+  profile          StudentProfile?
+  instructor       Instructor?
+  enrollments      Enrollment[]
+  lessonProgress   LessonProgress[]
+  learningDays     LearningDay[]
+  bookmarks        Bookmark[]
+  savedLessons     SavedLesson[]
+  notes            Note[]
+  wishlist         WishlistItem[]
+  favoriteTexts    FavoriteText[]
+  subscriptions    Subscription[]
+  orders           Order[]
+  couponRedemptions CouponRedemption[]
+  reviews          Review[]
+  certificates     Certificate[]
+  notifications    Notification[]
+  announcements    Announcement[]
+  threads          DiscussionThread[]
+  posts            DiscussionPost[]
+  auditLogs        AuditLog[]
+  uploadedVideos   VideoAsset[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+/// Single-use tokens. Only a SHA-256 hash of the token is stored.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model StudentProfile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  bio               String?
+  phone             String?
+  city              String?
+  country           String?
+  preferredLanguage String    @default("en")
+  timezone          String    @default("Asia/Kolkata")
+  dailyGoalMinutes  Int       @default(15)
+  autoplayNext      Boolean   @default(true)
+  defaultPlaybackRate Float   @default(1)
+  emailAnnouncements Boolean  @default(true)
+  currentStreak     Int       @default(0)
+  longestStreak     Int       @default(0)
+  lastActiveDate    DateTime? @db.Date
+  totalWatchSeconds Int       @default(0)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+model Instructor {
+  id          String             @id @default(cuid())
+  userId      String?            @unique
+  name        String
+  slug        String             @unique
+  title       String?
+  bio         String?
+  photoUrl    String?
+  lineage     String?
+  specialties String[]
+  languages   String[]
+  isFeatured  Boolean            @default(false)
+  isActive    Boolean            @default(true)
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  courses     CourseInstructor[]
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  nameSanskrit String?
+  description String?
+  icon        String?
+  coverImage  String?
+  accentColor String?
+  parentId    String?
+  sortOrder   Int        @default(0)
+  isPublished Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("CategoryTree")
+  courses     Course[]
+
+  @@index([parentId, sortOrder])
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  ALL_LEVELS
+}
+
+enum CourseAccess {
+  FREE
+  PAID
+  SUBSCRIPTION
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Course {
+  id                     String        @id @default(cuid())
+  slug                   String        @unique
+  title                  String
+  titleSanskrit          String?
+  subtitle               String?
+  description            String
+  coverImage             String?
+  previewVideoId         String?
+  categoryId             String
+  level                  CourseLevel   @default(BEGINNER)
+  language               String        @default("English")
+  accessType             CourseAccess  @default(FREE)
+  includedInSubscription Boolean       @default(true)
+  price                  Int           @default(0)
+  compareAtPrice         Int?
+  currency               String        @default("INR")
+  objectives             String[]
+  prerequisites          String[]
+  tags                   String[]
+  status                 PublishStatus @default(DRAFT)
+  isFeatured             Boolean       @default(false)
+  sortOrder              Int           @default(0)
+  totalDurationSec       Int           @default(0)
+  lessonCount            Int           @default(0)
+  ratingAverage          Float         @default(0)
+  ratingCount            Int           @default(0)
+  enrollmentCount        Int           @default(0)
+  certificateEnabled     Boolean       @default(true)
+  certificateMinProgress Int           @default(100)
+  seoTitle               String?
+  seoDescription         String?
+  /// Denormalised lower-case text used by trigram search (title, Sanskrit names, tags, instructors…)
+  searchText             String        @default("")
+  publishedAt            DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  category      Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  previewVideo  VideoAsset?         @relation("CoursePreview", fields: [previewVideoId], references: [id], onDelete: SetNull)
+  instructors   CourseInstructor[]
+  modules       CourseModule[]
+  lessons       Lesson[]
+  resources     LessonResource[]
+  enrollments   Enrollment[]
+  reviews       Review[]
+  certificates  Certificate[]
+  wishlistItems WishlistItem[]
+  bundleCourses BundleCourse[]
+  pathCourses   LearningPathCourse[]
+  orderItems    OrderItem[]
+  threads       DiscussionThread[]
+  announcements Announcement[]
+  testimonials  Testimonial[]
+  notes         Note[]
+  progress      LessonProgress[]
+
+  @@index([status, categoryId])
+  @@index([status, isFeatured])
+  @@index([accessType])
+  @@index([level])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "Course_searchText_trgm_idx")
+}
+
+model CourseInstructor {
+  courseId     String
+  instructorId String
+  role         String     @default("Instructor")
+  sortOrder    Int        @default(0)
+  course       Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, instructorId])
+  @@index([instructorId])
+}
+
+model CourseModule {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+
+  @@index([courseId, sortOrder])
+}
+
+enum LessonType {
+  VIDEO
+  AUDIO
+  READING
+}
+
+model Lesson {
+  id                 String        @id @default(cuid())
+  courseId           String
+  moduleId           String
+  slug               String
+  title              String
+  description        String?
+  type               LessonType    @default(VIDEO)
+  sortOrder          Int           @default(0)
+  durationSec        Int           @default(0)
+  isPreview          Boolean       @default(false)
+  status             PublishStatus @default(PUBLISHED)
+  videoAssetId       String?
+  /// Optional scripture section shown in reading mode (e.g. "Anuvaka 1" or "Chapter 2")
+  textSectionId      String?
+  pronunciationNotes String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  course       Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module       CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  videoAsset   VideoAsset?      @relation(fields: [videoAssetId], references: [id], onDelete: SetNull)
+  textSection  TextSection?     @relation(fields: [textSectionId], references: [id], onDelete: SetNull)
+  resources    LessonResource[]
+  texts        SanskritText[]
+  progress     LessonProgress[]
+  bookmarks    Bookmark[]
+  savedBy      SavedLesson[]
+  notes        Note[]
+  threads      DiscussionThread[]
+
+  @@unique([courseId, slug])
+  @@index([moduleId, sortOrder])
+  @@index([courseId, sortOrder])
+  @@index([videoAssetId])
+}
+
+enum VideoProviderKind {
+  MUX
+  CLOUDFLARE
+  S3
+  LOCAL
+  EXTERNAL
+}
+
+enum VideoStatus {
+  WAITING_UPLOAD
+  PROCESSING
+  READY
+  ERRORED
+}
+
+model VideoAsset {
+  id                String            @id @default(cuid())
+  title             String
+  provider          VideoProviderKind
+  /// Provider-side asset/video id (Mux asset id, Cloudflare uid, S3 key, local file key)
+  providerAssetId   String?
+  /// Provider upload id used while the upload is in progress
+  providerUploadId  String?
+  playbackId        String?
+  /// For EXTERNAL assets: direct HLS (.m3u8) or MP4 URL
+  sourceUrl         String?
+  status            VideoStatus       @default(WAITING_UPLOAD)
+  durationSec       Int               @default(0)
+  aspectRatio       String?
+  thumbnailUrl      String?
+  originalFilename  String?
+  sizeBytes         BigInt?
+  requireSignedUrls Boolean           @default(true)
+  errorMessage      String?
+  createdById       String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lessons       Lesson[]
+  previewFor    Course[]       @relation("CoursePreview")
+  captions      CaptionTrack[]
+
+  @@unique([provider, providerAssetId])
+  @@index([providerUploadId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model CaptionTrack {
+  id           String     @id @default(cuid())
+  videoAssetId String
+  language     String
+  label        String
+  storageKey   String?
+  url          String?
+  isDefault    Boolean    @default(false)
+  videoAsset   VideoAsset @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([videoAssetId, language])
+}
+
+enum ResourceType {
+  PDF
+  AUDIO
+  IMAGE
+  DOCUMENT
+  LINK
+}
+
+model LessonResource {
+  id           String       @id @default(cuid())
+  courseId     String
+  lessonId     String?
+  title        String
+  type         ResourceType @default(PDF)
+  /// Private object-storage key (served through signed URLs after an access check)
+  storageKey   String?
+  url          String?
+  mimeType     String?
+  sizeBytes    Int?
+  isDownloadable Boolean    @default(true)
+  sortOrder    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson       Lesson?      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@index([lessonId, sortOrder])
+}
+
+// ───────────────────────────── Scripture / Sanskrit content ─────────────────────────────
+
+/// A body of text, e.g. "Bhagavad Gita", "Sri Rudram", "Vishnu Sahasranamam".
+model TextCollection {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  titleDevanagari String?
+  description     String?
+  /// Display labels per depth, e.g. ["Chapter"] or ["Part", "Anuvaka"]
+  levelLabels     String[]
+  /// Label of a single unit, e.g. "Verse" or "Mantra"
+  unitLabel       String        @default("Verse")
+  sourceNote      String?
+  isPublished     Boolean       @default(true)
+  sortOrder       Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  sections        TextSection[]
+  texts           SanskritText[]
+}
+
+model TextSection {
+  id              String         @id @default(cuid())
+  collectionId    String
+  parentId        String?
+  number          Int?
+  title           String
+  titleDevanagari String?
+  summary         String?
+  sortOrder       Int            @default(0)
+  collection      TextCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  parent          TextSection?   @relation("SectionTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children        TextSection[]  @relation("SectionTree")
+  texts           SanskritText[]
+  lessons         Lesson[]
+
+  @@index([collectionId, parentId, sortOrder])
+}
+
+/// A verse / mantra / line of Sanskrit with its transliteration and learning aids.
+model SanskritText {
+  id                 String         @id @default(cuid())
+  collectionId       String?
+  sectionId          String?
+  lessonId           String?
+  /// Human reference, e.g. "2.47" or "Namakam 1.1"
+  reference          String?
+  number             Int?
+  sortOrder          Int            @default(0)
+  devanagari         String
+  transliteration    String?
+  /// Svara / accent and pronunciation guidance
+  pronunciationNotes String?
+  audioUrl           String?
+  audioStorageKey    String?
+  /// Optional sync with the lesson video for reading mode
+  videoStartSec      Int?
+  videoEndSec        Int?
+  /// Marks placeholder/demo content that has not been verified by a scholar
+  isPlaceholder      Boolean        @default(false)
+  searchText         String         @default("")
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  collection   TextCollection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  section      TextSection?    @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  lesson       Lesson?         @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  words        WordGloss[]
+  translations Translation[]
+  favorites    FavoriteText[]
+
+  @@index([sectionId, sortOrder])
+  @@index([lessonId, sortOrder])
+  @@index([collectionId, sortOrder])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "SanskritText_searchText_trgm_idx")
+}
+
+model WordGloss {
+  id              String       @id @default(cuid())
+  textId          String
+  sortOrder       Int          @default(0)
+  word            String
+  transliteration String?
+  meaning         String
+  language        String       @default("en")
+  grammar         String?
+  text            SanskritText @relation(fields: [textId], references: [id], onDelete: Cascade)
+
+  @@index([textId, language, sortOrder])
+}
+
+enum TranslationKind {
+  TRANSLATION
+  LINE_EXPLANATION
+  COMMENTARY
+  PRACTICAL
+}
+
+model Translation {
+  id        String          @id @default(cuid())
+  textId    String
+  language  String
+  kind      TranslationKind @default(TRANSLATION)
+  content   String
+  author    String?
+  source    String?
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  text      SanskritText    @relation(fields: [textId], references: [id], onDelete: Cascade)
+
+  @@index([textId, language, kind])
+}
+
+// ───────────────────────────── Learning ─────────────────────────────
+
+enum EnrollmentSource {
+  FREE
+  PURCHASE
+  SUBSCRIPTION
+  BUNDLE
+  TRIAL
+  ADMIN_GRANT
+}
+
+model Enrollment {
+  id              String           @id @default(cuid())
+  userId          String
+  courseId        String
+  source          EnrollmentSource @default(FREE)
+  expiresAt       DateTime?
+  progressPercent Int              @default(0)
+  completedAt     DateTime?
+  lastLessonId    String?
+  lastAccessedAt  DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@index([userId, lastAccessedAt])
+}
+
+model LessonProgress {
+  id            String    @id @default(cuid())
+  userId        String
+  lessonId      String
+  courseId      String
+  positionSec   Int       @default(0)
+  watchedSec    Int       @default(0)
+  durationSec   Int       @default(0)
+  completed     Boolean   @default(false)
+  completedAt   DateTime?
+  lastWatchedAt DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson        Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, courseId])
+  @@index([userId, lastWatchedAt])
+}
+
+/// Seconds learned per user per calendar day — powers streaks and learning-hour charts.
+model LearningDay {
+  userId  String
+  date    DateTime @db.Date
+  seconds Int      @default(0)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+}
+
+/// A timestamped bookmark inside a lesson video.
+model Bookmark {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  positionSec Int
+  label       String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([lessonId])
+}
+
+model SavedLesson {
+  userId    String
+  lessonId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+  @@index([userId, createdAt])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  courseId    String
+  positionSec Int?
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, lessonId])
+}
+
+model WishlistItem {
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+}
+
+model FavoriteText {
+  userId    String
+  textId    String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      SanskritText @relation(fields: [textId], references: [id], onDelete: Cascade)
+
+  @@id([userId, textId])
+}
+
+model Certificate {
+  id             String   @id @default(cuid())
+  /// Public verification id printed on the certificate
+  code           String   @unique
+  userId         String
+  courseId       String
+  studentName    String
+  courseTitle    String
+  instructorName String?
+  totalHours     Float    @default(0)
+  issuedAt       DateTime @default(now())
+  revokedAt      DateTime?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course         Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+// ───────────────────────────── Commerce ─────────────────────────────
+
+enum PlanInterval {
+  MONTH
+  YEAR
+}
+
+model Plan {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  name        String
+  description String?
+  interval    PlanInterval
+  intervalCount Int          @default(1)
+  price       Int
+  compareAtPrice Int?
+  currency    String         @default("INR")
+  trialDays   Int            @default(0)
+  features    String[]
+  isActive    Boolean        @default(true)
+  isHighlighted Boolean      @default(false)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  subscriptions Subscription[]
+  orderItems  OrderItem[]
+}
+
+model Bundle {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  description String?
+  coverImage  String?
+  price       Int
+  compareAtPrice Int?
+  currency    String         @default("INR")
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  courses     BundleCourse[]
+  orderItems  OrderItem[]
+}
+
+model BundleCourse {
+  bundleId  String
+  courseId  String
+  sortOrder Int    @default(0)
+  bundle    Bundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([bundleId, courseId])
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  planId             String
+  status             SubscriptionStatus @default(ACTIVE)
+  provider           String             @default("razorpay")
+  providerSubscriptionId String?        @unique
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  trialEndsAt        DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  canceledAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([currentPeriodEnd])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELED
+}
+
+model Order {
+  id              String       @id @default(cuid())
+  number          String       @unique
+  userId          String
+  status          OrderStatus  @default(PENDING)
+  currency        String       @default("INR")
+  subtotal        Int
+  discount        Int          @default(0)
+  tax             Int          @default(0)
+  total           Int
+  couponId        String?
+  provider        String
+  providerOrderId String?      @unique
+  paidAt          DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  user            User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  coupon          Coupon?      @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+  payments        Payment[]
+  invoice         Invoice?
+  redemption      CouponRedemption?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum OrderItemKind {
+  COURSE
+  BUNDLE
+  PLAN
+}
+
+model OrderItem {
+  id        String        @id @default(cuid())
+  orderId   String
+  kind      OrderItemKind
+  courseId  String?
+  bundleId  String?
+  planId    String?
+  title     String
+  unitPrice Int
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  course    Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  bundle    Bundle?       @relation(fields: [bundleId], references: [id], onDelete: SetNull)
+  plan      Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  provider          String
+  providerPaymentId String        @unique
+  amount            Int
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  method            String?
+  errorReason       String?
+  raw               Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status, createdAt])
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  number    String   @unique
+  issuedAt  DateTime @default(now())
+  billingName  String
+  billingEmail String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum CouponScope {
+  ALL
+  COURSES
+  PLANS
+  BUNDLES
+}
+
+model Coupon {
+  id             String        @id @default(cuid())
+  code           String        @unique
+  description    String?
+  discountType   DiscountType
+  value          Int
+  scope          CouponScope   @default(ALL)
+  maxRedemptions Int?
+  perUserLimit   Int           @default(1)
+  redeemedCount  Int           @default(0)
+  minOrderAmount Int           @default(0)
+  validFrom      DateTime?
+  validUntil     DateTime?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  orders         Order[]
+  redemptions    CouponRedemption[]
+}
+
+model CouponRedemption {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  orderId   String   @unique
+  createdAt DateTime @default(now())
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+}
+
+/// Idempotency log for provider webhooks (payments & video).
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String
+  type        String
+  payload     Json
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([provider, eventId])
+}
+
+// ───────────────────────────── Community & communication ─────────────────────────────
+
+enum ModerationStatus {
+  PUBLISHED
+  PENDING
+  HIDDEN
+}
+
+model Review {
+  id        String           @id @default(cuid())
+  userId    String
+  courseId  String
+  rating    Int
+  title     String?
+  content   String?
+  status    ModerationStatus @default(PUBLISHED)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId, status, createdAt])
+}
+
+model DiscussionThread {
+  id        String           @id @default(cuid())
+  courseId  String
+  lessonId  String?
+  userId    String
+  title     String
+  body      String
+  isPinned  Boolean          @default(false)
+  isLocked  Boolean          @default(false)
+  status    ModerationStatus @default(PUBLISHED)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson    Lesson?          @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts     DiscussionPost[]
+
+  @@index([courseId, isPinned, createdAt])
+  @@index([lessonId])
+}
+
+model DiscussionPost {
+  id        String           @id @default(cuid())
+  threadId  String
+  userId    String
+  body      String
+  status    ModerationStatus @default(PUBLISHED)
+  createdAt DateTime         @default(now())
+  thread    DiscussionThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+enum AnnouncementAudience {
+  EVERYONE
+  STUDENTS
+  SUBSCRIBERS
+  COURSE
+}
+
+model Announcement {
+  id          String               @id @default(cuid())
+  title       String
+  body        String
+  audience    AnnouncementAudience @default(EVERYONE)
+  courseId    String?
+  isPublished Boolean              @default(true)
+  sendEmail   Boolean              @default(false)
+  publishedAt DateTime             @default(now())
+  createdById String?
+  createdAt   DateTime             @default(now())
+  course      Course?              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, publishedAt])
+}
+
+// ───────────────────────────── Website content ─────────────────────────────
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  name        String
+  location    String?
+  quote       String
+  avatarUrl   String?
+  rating      Int      @default(5)
+  courseId    String?
+  isPublished Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+}
+
+model Faq {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  group       String   @default("General")
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model LearningPath {
+  id          String               @id @default(cuid())
+  slug        String               @unique
+  title       String
+  description String?
+  icon        String?
+  sortOrder   Int                  @default(0)
+  isPublished Boolean              @default(true)
+  courses     LearningPathCourse[]
+}
+
+model LearningPathCourse {
+  pathId    String
+  courseId  String
+  sortOrder Int          @default(0)
+  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([pathId, courseId])
+}
+
+/// Key/value store for editable homepage & site content (hero text, stats, contact details…)
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime
+}

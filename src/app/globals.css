@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sanskrit: var(--font-tiro), "Noto Serif Devanagari", "Sanskrit Text", serif;
+
+  --color-ivory: #fbf7ef;
+  --color-cream: #f5edde;
+  --color-sand: #eadfc8;
+  --color-parchment: #fffdf8;
+
+  --color-saffron-50: #fff6ea;
+  --color-saffron-100: #fde7c8;
+  --color-saffron-200: #f9cd90;
+  --color-saffron-300: #f3ac57;
+  --color-saffron-400: #ea8f2e;
+  --color-saffron-500: #dc7418;
+  --color-saffron-600: #c2590f;
+  --color-saffron-700: #9c430f;
+  --color-saffron-800: #7d3613;
+  --color-saffron-900: #662d12;
+
+  --color-gold-300: #e3cd92;
+  --color-gold-400: #d3b46a;
+  --color-gold-500: #b8913d;
+  --color-gold-600: #9a7630;
+
+  --color-maroon-500: #9b2c2c;
+  --color-maroon-600: #8a2424;
+  --color-maroon-700: #7a1f1f;
+  --color-maroon-800: #5c1616;
+  --color-maroon-900: #3d0f10;
+
+  --color-charcoal: #2b2622;
+  --color-ink: #1d1a17;
+  --color-muted: #6f6459;
+
+  --color-background: var(--color-ivory);
+  --color-foreground: var(--color-charcoal);
+  --color-border: var(--color-sand);
+  --color-ring: var(--color-saffron-500);
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  ::selection { background: var(--color-saffron-200); color: var(--color-ink); }
+}
+
+@layer components {
+  .sanskrit { font-family: var(--font-sanskrit); line-height: 1.9; font-feature-settings: "kern"; }
+  .container-page { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1.25rem; }
+  @media (min-width: 768px) { .container-page { padding-inline: 2rem; } }
+  .eyebrow { font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-saffron-700); font-weight: 600; }
+  /* Subtle temple-border ornament used as a divider */
+  .ornament-divider {
+    height: 14px;
+    background-image: radial-gradient(circle at 7px 7px, var(--color-gold-400) 2px, transparent 2.5px),
+      linear-gradient(var(--color-gold-300), var(--color-gold-300));
+    background-size: 22px 14px, 100% 1px;
+    background-position: center, center;
+    background-repeat: repeat-x, no-repeat;
+    opacity: 0.8;
+  }
+  .paper-texture {
+    background-color: var(--color-ivory);
+    background-image: radial-gradient(rgba(184, 145, 61, 0.08) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .prose-gurukul p { margin-bottom: 1em; line-height: 1.75; }
+  .prose-gurukul h2 { font-size: 1.6rem; margin: 1.6em 0 0.6em; color: var(--color-maroon-700); }
+  .prose-gurukul ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1em; }
+}
