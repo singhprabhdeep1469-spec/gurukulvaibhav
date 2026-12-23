@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { searchCourses } from "@/lib/search";
+import { searchCourses, searchUpcoming } from "@/lib/search";
 import { parseCatalogParams } from "@/lib/catalog-params";
-import { CourseCard } from "@/components/course/course-card";
+import { DEFAULT_ACCENT, inkOn } from "@/lib/colour";
+import { getStreams } from "@/lib/streams";
+import { cn } from "@/lib/utils";
 import { CatalogFilters } from "@/components/catalog/filters";
+import { CourseResults } from "@/components/catalog/course-results";
 import { Pagination } from "@/components/catalog/pagination";
-import { DynamicIcon } from "@/components/brand/icon";
-import { Mandala } from "@/components/brand/ornaments";
-import { EmptyState } from "@/components/ui/misc";
+import { streamCount } from "@/components/course/stream-leaf";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -23,29 +24,27 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const category = await db.category.findUnique({ where: { slug } });
   if (!category || !category.isPublished) notFound();
   const filters = { ...parseCatalogParams(await searchParams), category: slug };
-  const result = await searchCourses(filters);
+  const [result, matches, streams] = await Promise.all([searchCourses(filters), searchUpcoming(filters), getStreams()]);
+  const stream = streams.find((s) => s.id === category.id);
+  const bg = category.accentColor ?? DEFAULT_ACCENT;
+  const dark = inkOn(bg) === "dark";
+  const total = (stream?.open ?? 0) + (stream?.upcoming ?? 0);
   return (
     <>
-      <section className="relative overflow-hidden text-ivory" style={{ background: category.accentColor ?? "#5c1616" }}>
-        <Mandala className="absolute -right-32 -top-32 size-[520px] text-ivory/10" />
-        <div className="container-page relative py-16">
-          <DynamicIcon name={category.icon} className="size-9 text-gold-300" />
-          {category.nameSanskrit ? <p className="sanskrit mt-4 text-3xl text-gold-300">{category.nameSanskrit}</p> : null}
-          <h1 className="font-display text-5xl font-semibold">{category.name}</h1>
-          {category.description ? <p className="mt-3 max-w-2xl text-ivory/80">{category.description}</p> : null}
+      <section style={{ background: bg }} className={dark ? "text-maroon-900" : "text-ivory"}>
+        <div className="container-page py-12 md:py-20">
+          <p className="text-base"><Link href="/courses" className="underline underline-offset-4">All courses</Link></p>
+          {category.nameSanskrit ? <p lang="sa" className="mt-5 font-display text-[2.7rem] leading-[1.45] md:text-7xl md:leading-[1.4]">{category.nameSanskrit}</p> : null}
+          <h1 className={cn("text-3xl md:text-4xl", !category.nameSanskrit && "mt-5")}>{category.name}</h1>
+          {category.description ? <p className="mt-4 max-w-2xl text-lg leading-relaxed md:text-xl">{category.description}</p> : null}
+          {stream ? <p className="mt-5 text-lg font-semibold">{streamCount(stream)}</p> : null}
         </div>
       </section>
-      <div className="container-page grid gap-10 py-12 lg:grid-cols-[240px_1fr]">
-        <aside><Suspense><CatalogFilters categories={[]} hideCategory /></Suspense></aside>
-        <div>
-          <p className="mb-5 text-sm text-muted">{result.total} courses</p>
-          {result.items.length ? (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{result.items.map((c) => <CourseCard key={c.id} course={c} />)}</div>
-          ) : (
-            <EmptyState title="No courses match" body="Try removing some filters." />
-          )}
+      <div className="container-page pb-10 pt-10">
+        {total > 6 ? <div className="mb-12"><CatalogFilters basePath={`/categories/${slug}`} filters={filters} hasOpen={Boolean(stream?.open)} /></div> : null}
+        <CourseResults open={result.items} upcoming={result.page > 1 ? [] : matches}>
           <Pagination page={result.page} pages={result.pages} basePath={`/categories/${slug}`} params={{ q: filters.q, level: filters.level, price: filters.price, duration: filters.duration, sort: filters.sort }} />
-        </div>
+        </CourseResults>
       </div>
     </>
   );

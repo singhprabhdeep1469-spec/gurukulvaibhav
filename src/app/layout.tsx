@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter, Tiro_Devanagari_Sanskrit } from "next/font/google";
+import { Gotu, Mukta, Tiro_Devanagari_Sanskrit } from "next/font/google";
 import { Toaster } from "sonner";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-cormorant", display: "swap" });
-const tiro = Tiro_Devanagari_Sanskrit({ subsets: ["devanagari", "latin"], weight: "400", style: ["normal", "italic"], variable: "--font-tiro", display: "swap" });
+// Gotu and Mukta were drawn for Latin and Devanagari together; Tiro carries the verses and their transliteration.
+const gotu = Gotu({ subsets: ["devanagari", "latin", "latin-ext"], weight: "400", variable: "--font-gotu", display: "swap" });
+const mukta = Mukta({ subsets: ["devanagari", "latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-mukta", display: "swap" });
+const tiro = Tiro_Devanagari_Sanskrit({ subsets: ["devanagari", "latin", "latin-ext"], weight: "400", style: ["normal", "italic"], variable: "--font-tiro", display: "swap" });
 
 const base = siteUrl();
 
@@ -25,7 +26,7 @@ export const viewport: Viewport = { themeColor: "#7a1f1f", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${cormorant.variable} ${tiro.variable}`}>
+    <html lang="en" className={`${gotu.variable} ${mukta.variable} ${tiro.variable}`}>
       <body className="min-h-dvh">
         {children}
         <Toaster position="bottom-right" toastOptions={{ classNames: { toast: "!bg-parchment !border-sand !text-charcoal" } }} />

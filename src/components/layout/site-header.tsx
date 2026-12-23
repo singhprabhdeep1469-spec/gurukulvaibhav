@@ -2,23 +2,17 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { emailReady, isGoogleAuthEnabled } from "@/lib/env";
 import { can } from "@/lib/auth/permissions";
+import { getNav } from "@/lib/streams";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/layout/user-menu";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { NotificationBell } from "@/components/layout/notification-bell";
 
-export const NAV = [
-  { href: "/courses", label: "Courses" },
-  { href: "/categories", label: "Categories" },
-  { href: "/library", label: "Scripture Library" },
-  { href: "/instructors", label: "Teachers" },
-  { href: "/pricing", label: "Membership" },
-];
-
 export async function SiteHeader() {
-  const session = await auth();
+  const [session, nav] = await Promise.all([auth(), getNav()]);
   const user = session?.user;
   const [unread, notifications] = user
     ? await Promise.all([
@@ -26,22 +20,19 @@ export async function SiteHeader() {
         db.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 6 }),
       ])
     : [0, []];
+  // New accounts need Google or email. Until one is connected, the button goes where a visitor can go.
+  const signUpOpen = emailReady() || isGoogleAuthEnabled();
   return (
-    <header className="sticky top-0 z-40 border-b border-sand/80 bg-ivory/85 backdrop-blur-md">
-      <div className="container-page flex h-[4.25rem] items-center gap-6">
-        <MobileNav nav={NAV} signedIn={Boolean(user)} />
+    <header className="sticky top-0 z-40 border-b border-sand bg-ivory">
+      <div className="container-page flex h-[4.5rem] items-center gap-3 lg:gap-6">
         <Logo />
-        <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Main">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-full px-3.5 py-2 text-sm font-medium text-charcoal/85 transition-colors hover:bg-cream hover:text-maroon-800">
-              {n.label}
-            </Link>
+        <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Main">
+          {nav.map((l) => (
+            <Link key={l.href} href={l.href} className="rounded-md px-3 py-2 text-[1.05rem] font-medium text-charcoal transition-colors hover:bg-cream hover:text-maroon-800">{l.label}</Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="Search">
-            <Link href="/search"><Search /></Link>
-          </Button>
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost" size="icon" className="size-11 [&_svg]:size-5"><Link href="/search" aria-label="Search"><Search /></Link></Button>
           {user ? (
             <>
               <NotificationBell
@@ -52,10 +43,11 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link href="/login">Sign in</Link></Button>
-              <Button asChild><Link href="/register">Start learning</Link></Button>
+              <Button asChild variant="ghost" className="hidden text-base lg:inline-flex"><Link href="/login">Sign in</Link></Button>
+              <Button asChild variant="maroon" className="hidden text-base lg:inline-flex"><Link href={signUpOpen ? "/register" : "/courses"}>{signUpOpen ? "Start learning" : "See the courses"}</Link></Button>
             </>
           )}
+          <MobileNav nav={nav} signedIn={Boolean(user)} signUpOpen={signUpOpen} />
         </div>
       </div>
     </header>

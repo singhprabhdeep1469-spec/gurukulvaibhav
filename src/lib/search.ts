@@ -1,6 +1,7 @@
 import "server-only";
 import type { CourseAccess, CourseLevel, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { UPCOMING } from "@/lib/upcoming";
 
 export type CatalogFilters = {
   q?: string;
@@ -19,9 +20,9 @@ export function normalizeQuery(q: string) {
   return q.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").slice(0, 100);
 }
 
-/** Builds a Prisma where-clause from catalog filters (pure, unit-tested). */
-export function buildCourseWhere(f: CatalogFilters): Prisma.CourseWhereInput {
-  const and: Prisma.CourseWhereInput[] = [{ status: "PUBLISHED" }];
+/** Builds a Prisma where-clause from catalog filters (pure, unit-tested). Published courses only, unless `base` says otherwise. */
+export function buildCourseWhere(f: CatalogFilters, base: Prisma.CourseWhereInput = { status: "PUBLISHED" }): Prisma.CourseWhereInput {
+  const and: Prisma.CourseWhereInput[] = [base];
   if (f.q) {
     // Every word must match (ILIKE served by the pg_trgm GIN index on searchText).
     const raw = f.q.trim().toLowerCase();
@@ -56,7 +57,7 @@ export function courseOrderBy(sort: CatalogFilters["sort"]): Prisma.CourseOrderB
 }
 
 export const courseCardInclude = {
-  category: { select: { name: true, slug: true } },
+  category: { select: { name: true, slug: true, accentColor: true } },
   instructors: { orderBy: { sortOrder: "asc" }, take: 2, include: { instructor: { select: { name: true, slug: true, photoUrl: true } } } },
 } satisfies Prisma.CourseInclude;
 
@@ -70,6 +71,19 @@ export async function searchCourses(f: CatalogFilters) {
     db.course.count({ where }),
   ]);
   return { items, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+/**
+ * Announced courses that are not open yet, matching the same filters. Price and length are left out of the match:
+ * neither is settled until a course opens, so a search for either finds open courses only.
+ */
+export async function searchUpcoming(f: CatalogFilters) {
+  if (f.price || f.duration || f.instructor) return [];
+  return db.course.findMany({
+    where: buildCourseWhere({ q: f.q, category: f.category, level: f.level }, UPCOMING),
+    orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
+    include: courseCardInclude,
+  });
 }
 
 /** Sanskrit verses/mantras and lessons matching the query (for the global search page). */

@@ -3,9 +3,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sanskrit: var(--font-tiro), "Noto Serif Devanagari", "Sanskrit Text", serif;
+  --font-sans: var(--font-mukta), "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-gotu), "Gotu", var(--font-mukta), "Mukta", sans-serif;
+  --font-sanskrit: var(--font-tiro), "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Sanskrit Text", serif;
 
   --color-ivory: #fbf7ef;
   --color-cream: #f5edde;
@@ -36,7 +36,7 @@
 
   --color-charcoal: #2b2622;
   --color-ink: #1d1a17;
-  --color-muted: #6f6459;
+  --color-muted: #655a4f;
 
   --color-background: var(--color-ivory);
   --color-foreground: var(--color-charcoal);
@@ -55,7 +55,8 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::before, ::after { animation: none !important; transition: none !important; } }
   body {
     background: var(--color-background);
     color: var(--color-foreground);
@@ -63,7 +64,8 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
+  /* Gotu carries Latin and Devanagari in one weight, so headings are never emboldened. */
+  h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 400; font-synthesis: none; font-variant-numeric: lining-nums; text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
   ::selection { background: var(--color-saffron-200); color: var(--color-ink); }
 }
@@ -72,7 +74,7 @@
   .sanskrit { font-family: var(--font-sanskrit); line-height: 1.9; font-feature-settings: "kern"; }
   .container-page { width: 100%; max-width: 80rem; margin-inline: auto; padding-inline: 1.25rem; }
   @media (min-width: 768px) { .container-page { padding-inline: 2rem; } }
-  .eyebrow { font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-saffron-700); font-weight: 600; }
+  .eyebrow { font-size: 1rem; color: var(--color-saffron-700); font-weight: 600; }
   /* Subtle temple-border ornament used as a divider */
   .ornament-divider {
     height: 14px;
@@ -91,4 +93,33 @@
   .prose-gurukul p { margin-bottom: 1em; line-height: 1.75; }
   .prose-gurukul h2 { font-size: 1.6rem; margin: 1.6em 0 0.6em; color: var(--color-maroon-700); }
   .prose-gurukul ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1em; }
+
+  /* First light over the river: the sky behind TempleDawn. */
+  .dawn-sky { background: linear-gradient(#3d0f10, #5c1616 34%, #9c430f 70%, #ea8f2e 86%); }
+  .dawn-art { position: absolute; bottom: 0; left: 50%; width: 50rem; height: 21.5rem; margin-left: -32.7rem; }
+  @media (min-width: 768px) { .dawn-art { inset: 0; width: 100%; height: 100%; margin-left: 0; } }
+
+  /* Palm-leaf page (pothi). Two holes take the cord that ties a bundle together. */
+  .leaf { position: relative; border-radius: 0.375rem; background: var(--leaf); color: var(--color-ivory); }
+  .leaf[data-ink="dark"] { color: var(--color-maroon-900); }
+  .leaf::before, .leaf::after {
+    content: ""; position: absolute; top: 50%; width: 0.875rem; height: 0.875rem; margin-top: -0.4375rem;
+    border-radius: 9999px; background: var(--hole, var(--color-ivory)); border: 2px solid currentColor; box-sizing: border-box;
+  }
+  .leaf::before { left: 0.6875rem; }
+  .leaf::after { right: 0.6875rem; }
+  @media (min-width: 640px) { .leaf::before { left: 0.9375rem; } .leaf::after { right: 0.9375rem; } }
+  /* Ruled margins, as scribes drew them. */
+  .leaf-rule { border-inline: 1px solid currentColor; }
+
+  /* The cords: two lines behind a stack of leaves, showing in the gaps between them. */
+  .bundle { position: relative; }
+  .bundle::before, .bundle::after { content: ""; position: absolute; top: -1.75rem; bottom: -1.75rem; width: 2px; background: var(--color-maroon-700); }
+  .bundle::before { left: 1.0625rem; }
+  .bundle::after { right: 1.0625rem; }
+  @media (min-width: 640px) { .bundle::before { left: 1.3125rem; } .bundle::after { right: 1.3125rem; } }
+
+  .disclosure > summary { list-style: none; cursor: pointer; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure[open] > summary .chevron { transform: rotate(180deg); }
 }

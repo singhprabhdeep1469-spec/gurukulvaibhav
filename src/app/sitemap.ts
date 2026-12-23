@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { VISIBLE } from "@/lib/upcoming";
 import { absoluteUrl } from "@/lib/utils";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [courses, categories, instructors, collections] = await Promise.all([
-    db.course.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true } }),
+    db.course.findMany({ where: VISIBLE, select: { slug: true, updatedAt: true } }),
     db.category.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } }),
     db.instructor.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
     db.textCollection.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } }),

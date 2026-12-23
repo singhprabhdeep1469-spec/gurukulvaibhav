@@ -15,7 +15,7 @@ export const buttonVariants = cva(
         ghost: "text-charcoal hover:bg-cream",
         link: "text-saffron-700 underline-offset-4 hover:underline rounded-none px-0",
         destructive: "bg-red-700 text-white hover:bg-red-800",
-        gold: "bg-gradient-to-b from-gold-400 to-gold-500 text-maroon-900 shadow-sm hover:from-gold-300 hover:to-gold-400",
+        gold: "bg-gold-300 text-maroon-900 hover:bg-saffron-200",
       },
       size: {
         default: "h-10 px-5",

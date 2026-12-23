@@ -28,6 +28,7 @@ const courseSchema = z.object({
   tags: zCsv,
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   isFeatured: zCheckbox,
+  isAnnounced: zCheckbox,
   sortOrder: zInt(-10000, 10000).default(0),
   certificateEnabled: zCheckbox,
   certificateMinProgress: zInt(1, 100).default(100),
@@ -90,7 +91,7 @@ export async function duplicateCourse(courseId: string) {
     for (let i = 2; await db.course.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${c.slug}-copy-${i}`;
     const copy = await db.$transaction(async (tx) => {
       const { id: _id, modules, instructors, createdAt: _c, updatedAt: _u, publishedAt: _p, ...rest } = c;
-      const n = await tx.course.create({ data: { ...rest, slug, title: `${c.title} (copy)`, status: "DRAFT", enrollmentCount: 0, ratingAverage: 0, ratingCount: 0 } });
+      const n = await tx.course.create({ data: { ...rest, slug, title: `${c.title} (copy)`, status: "DRAFT", isAnnounced: false, enrollmentCount: 0, ratingAverage: 0, ratingCount: 0 } });
       for (const ci of instructors) await tx.courseInstructor.create({ data: { courseId: n.id, instructorId: ci.instructorId, role: ci.role, sortOrder: ci.sortOrder } });
       for (const m of modules) {
         const nm = await tx.courseModule.create({ data: { courseId: n.id, title: m.title, description: m.description, sortOrder: m.sortOrder } });

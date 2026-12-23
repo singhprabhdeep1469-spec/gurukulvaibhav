@@ -72,7 +72,7 @@ async function addStarterContent(db: PrismaClient) {
           id: courseId, slug: c.slug, title: c.title, titleSanskrit: c.titleSanskrit, subtitle: c.subtitle, description: c.subtitle,
           categoryId: category.id, level: c.level, accessType: c.access, price: (c.price ?? 0) * 100,
           objectives: c.objectives, prerequisites: c.prerequisites ?? [], tags: c.tags,
-          status: "DRAFT", isFeatured: Boolean(c.featured), sortOrder: ci, language: "English", lessonCount: order,
+          status: "DRAFT", isAnnounced: true, isFeatured: Boolean(c.featured), sortOrder: ci, language: "English", lessonCount: order,
           searchText: normalizeForSearch(c.title, c.titleSanskrit, c.subtitle, c.tags.join(" "), category.name),
         });
       }

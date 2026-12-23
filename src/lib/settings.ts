@@ -24,7 +24,7 @@ export const SETTING_DEFAULTS = {
   /** Extra figures an admin adds. Hours, courses and lessons are always counted live. */
   "home.stats": [] as { label: string; value: string }[],
   "home.why": [
-    { icon: "BookOpenText", title: "Authentic, structured learning", body: "Courses follow the traditional order of study — from pronunciation and svara to meaning and application." },
+    { icon: "BookOpenText", title: "Authentic, structured learning", body: "Courses follow the traditional order of study, from pronunciation and svara to meaning and application." },
     { icon: "AudioLines", title: "Pronunciation first", body: "Every chant includes Devanagari, transliteration and pronunciation notes so you learn it correctly from day one." },
     { icon: "Languages", title: "Meaning in your language", body: "Word-by-word meanings with English and Hindi translations bring the texts alive." },
     { icon: "Timer", title: "Learn at your pace", body: "Resume where you left off, set bookmarks, keep notes and build a daily practice streak." },
@@ -32,7 +32,7 @@ export const SETTING_DEFAULTS = {
   "about.page": {
     title: "About Gurukul",
     body:
-      "Gurukul is an online home for traditional Indian learning. Our mission is to preserve and share the oral tradition of Vedic chanting, Stotrams, Mantras, the Bhagavad Gita and the Sanskrit language through carefully structured courses taught by experienced teachers.\n\nEvery course is organised the way a student would learn in a traditional Gurukul: first the sound, then the text, then the meaning, and finally reflection and practice.",
+      "Gurukul is an online home for traditional Indian learning. Its purpose is to preserve and share the oral tradition of Vedic chanting, Stotrams, Mantras, the Bhagavad Gita and the Sanskrit language through carefully structured courses.\n\nEvery course is organised the way a student would learn in a traditional Gurukul: first the sound, then the text, then the meaning, and finally reflection and practice.",
   },
 } as const;
 

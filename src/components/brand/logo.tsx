@@ -1,19 +1,15 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-export function LotusMark({ className }: { className?: string }) {
+/** A lamp burning in a shrine doorway. */
+export function LampMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={cn("size-9", className)} aria-hidden="true">
-      <circle cx="24" cy="24" r="23" fill="#7a1f1f" />
-      <circle cx="24" cy="24" r="20.5" fill="none" stroke="#d3b46a" strokeWidth="0.8" strokeDasharray="1.5 2.2" />
-      <g fill="#e3cd92">
-        <path d="M24 12c3.2 4 3.8 9 0 15-3.8-6-3.2-11 0-15z" />
-        <path d="M24 27c-2.5-5-7.2-8.2-12.5-8.3 1.2 5.6 5.5 8.6 12.5 8.3z" opacity=".9" />
-        <path d="M24 27c2.5-5 7.2-8.2 12.5-8.3-1.2 5.6-5.5 8.6-12.5 8.3z" opacity=".9" />
-        <path d="M24 27c-4.8-1.8-9.6-1.2-13.6 1.8 4.2 2.6 9 2.2 13.6-1.8zM24 27c4.8-1.8 9.6-1.2 13.6 1.8-4.2 2.6-9 2.2-13.6-1.8z" opacity=".75" />
-      </g>
-      <path d="M13 32.5h22" stroke="#e3cd92" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M16 35.5h16" stroke="#e3cd92" strokeWidth="0.9" strokeLinecap="round" opacity=".7" />
+    <svg viewBox="0 0 48 48" className={cn("size-10", className)} aria-hidden="true">
+      <path d="M5 46V24C5 13 14 11 24 2c10 9 19 11 19 22v22z" fill="#7a1f1f" />
+      <path d="M10 46V25.5c0-7.5 6.5-9.5 14-16 7.5 6.5 14 8.5 14 16V46" fill="none" stroke="#d3b46a" strokeWidth="1.5" />
+      <path d="M24 16c4.2 5.2 5.4 8.4 5.4 11.2a5.4 5.4 0 0 1-10.800 0C18.600 24.4 19.800 21.2 24 16z" fill="#f3ac57" />
+      <path d="M24 23c1.800 2.300 2.300 3.600 2.300 4.900a2.300 2.300 0 0 1-4.600 0c0-1.300.5-2.600 2.300-4.900z" fill="#fff6ea" />
+      <path d="M13.5 33.5h21c-.8 4.800-4.700 7.5-10.5 7.5s-9.700-2.700-10.5-7.5z" fill="#e3cd92" />
     </svg>
   );
 }
@@ -21,10 +17,10 @@ export function LotusMark({ className }: { className?: string }) {
 export function Logo({ className, light = false }: { className?: string; light?: boolean }) {
   return (
     <Link href="/" className={cn("group inline-flex items-center gap-2.5", className)} aria-label="Gurukul home">
-      <LotusMark />
-      <span className="flex flex-col leading-none">
-        <span className={cn("font-display text-[1.6rem] font-semibold tracking-tight", light ? "text-ivory" : "text-maroon-800")}>Gurukul</span>
-        <span className={cn("text-[0.6rem] font-medium uppercase tracking-[0.28em]", light ? "text-gold-300" : "text-gold-600")}>Vedic learning</span>
+      <LampMark />
+      <span className="flex items-baseline gap-2.5 leading-none">
+        <span className={cn("font-display text-[1.7rem]", light ? "text-ivory" : "text-maroon-800")}>Gurukul</span>
+        <span lang="sa" className={cn("hidden font-display text-lg sm:inline", light ? "text-gold-300" : "text-saffron-700")}>गुरुकुलम्</span>
       </span>
     </Link>
   );

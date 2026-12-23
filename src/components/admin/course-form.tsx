@@ -49,6 +49,7 @@ export function CourseForm({ course, categories, instructors, selectedInstructor
         <Field label="Sort order" htmlFor="sortOrder" hint="Lower numbers appear first."><Input id="sortOrder" name="sortOrder" type="number" defaultValue={c?.sortOrder ?? 0} /></Field>
         <Field label="Certificate at progress (%)" htmlFor="certificateMinProgress"><Input id="certificateMinProgress" name="certificateMinProgress" type="number" min={1} max={100} defaultValue={c?.certificateMinProgress ?? 100} /></Field>
         <label className="flex items-center gap-2 text-sm"><Checkbox name="isFeatured" defaultChecked={c?.isFeatured} />Feature on homepage</label>
+        <label className="flex items-center gap-2 text-sm"><Checkbox name="isAnnounced" defaultChecked={c?.isAnnounced} />While a draft, list it as “coming soon”</label>
         <label className="flex items-center gap-2 text-sm"><Checkbox name="certificateEnabled" defaultChecked={c?.certificateEnabled ?? true} />Issue certificate of completion</label>
       </section>
 

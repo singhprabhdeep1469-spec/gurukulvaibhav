@@ -6,7 +6,7 @@ import { paymentsOpen } from "@/lib/env";
 import { PricingCards } from "@/components/course/pricing-cards";
 import { SectionHeading } from "@/components/brand/ornaments";
 import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/tabs";
+import { Disclosure } from "@/components/ui/disclosure";
 
 export const metadata: Metadata = { title: "Membership & pricing", description: "All-access membership for Vedic chanting, Stotrams, Mantras, Gita and Sanskrit courses." };
 
@@ -17,9 +17,18 @@ export default async function PricingPage() {
     db.faq.findMany({ where: { isPublished: true, group: { in: ["Membership", "Payments"] } }, orderBy: { sortOrder: "asc" } }),
   ]);
   const open = paymentsOpen();
+  if (!plans.length && !bundles.length) {
+    return (
+      <div className="container-page pb-24 pt-12 md:pt-16">
+        <h1 className="text-5xl text-maroon-800 md:text-6xl">Membership</h1>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">Membership is not open yet. Its price will be shown here before anyone is asked to join. Until then, you can see every course that is being prepared.</p>
+        <Button asChild size="lg" variant="maroon" className="mt-7"><Link href="/courses">See the courses</Link></Button>
+      </div>
+    );
+  }
   return (
     <div className="container-page py-14">
-      <SectionHeading eyebrow="Membership" title="Choose how you learn" subtitle="Free courses for everyone, individual courses to own, and all-access membership for the whole library." />
+      <SectionHeading title="Choose how you learn" subtitle="Free courses for everyone, individual courses to own, and all-access membership for the whole library." />
       <PricingCards plans={plans} paymentsOpen={open} />
       {bundles.length ? (
         <section className="mt-20">
@@ -38,11 +47,9 @@ export default async function PricingPage() {
         </section>
       ) : null}
       {faqs.length ? (
-        <Accordion type="single" collapsible className="mx-auto mt-20 max-w-3xl rounded-2xl border border-sand bg-parchment px-6">
-          {faqs.map((f) => (
-            <AccordionItem key={f.id} value={f.id}><AccordionTrigger>{f.question}</AccordionTrigger><AccordionContent className="text-muted">{f.answer}</AccordionContent></AccordionItem>
-          ))}
-        </Accordion>
+        <div className="mt-20 max-w-3xl border-t border-sand">
+          {faqs.map((f) => <Disclosure key={f.id} summary={f.question}><p className="text-lg leading-relaxed text-muted">{f.answer}</p></Disclosure>)}
+        </div>
       ) : null}
     </div>
   );

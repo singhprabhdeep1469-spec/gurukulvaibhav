@@ -10,8 +10,8 @@ export default async function InstructorsPage() {
   const instructors = await db.instructor.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, include: { _count: { select: { courses: true } } } });
   return (
     <div className="container-page py-14">
-      <SectionHeading eyebrow="Teachers" title="Guided by experienced teachers" subtitle="Each teacher brings years of study and practice in their tradition." />
-      {instructors.length === 0 ? <p className="text-center text-muted">Our teachers will be introduced here soon.</p> : null}
+      <SectionHeading title="Teachers" />
+      {instructors.length === 0 ? <p className="text-lg text-muted">Teachers will be introduced here before the first course opens.</p> : null}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {instructors.map((t) => (
           <Link key={t.id} href={`/instructors/${t.slug}`} className="flex gap-5 rounded-2xl border border-sand bg-parchment p-6 transition hover:border-gold-400">

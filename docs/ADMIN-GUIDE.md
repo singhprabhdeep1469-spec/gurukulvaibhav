@@ -18,7 +18,7 @@ Every create, edit, delete, refund and access change is recorded in **System →
    - *Free*: any signed-in learner.
    - *Paid*: a one-off purchase at the price you set. Tick *Included in membership* to also unlock it for members.
    - *Membership*: members only.
-2. Save. The course starts as a **Draft**, which only staff can see.
+2. Save. The course starts as a **Draft**, which only staff can see. Tick **While a draft, list it as “coming soon”** to show its outline publicly before it opens; lessons and price stay hidden until you publish.
 3. On the **Curriculum** tab, add modules (e.g. "Anuvaka 1"), then lessons inside them. Use the arrows to reorder.
 4. Each lesson has a video, a description, Sanskrit text links, resources (PDF/audio), a *Free preview* switch and its own Draft/Published status.
 5. When it's ready, set the course to **Published** on the *Details* tab.

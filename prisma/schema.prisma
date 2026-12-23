@@ -224,6 +224,8 @@ model Course {
   tags                   String[]
   status                 PublishStatus @default(DRAFT)
   isFeatured             Boolean       @default(false)
+  /// A draft marked this way is listed publicly as "coming soon". Its lessons stay closed.
+  isAnnounced            Boolean       @default(false)
   sortOrder              Int           @default(0)
   totalDurationSec       Int           @default(0)
   lessonCount            Int           @default(0)

@@ -87,7 +87,7 @@ export default async function DashboardPage() {
           <div className="grid gap-4 md:grid-cols-2">
             {d.inProgress.slice(1, 5).map((e) => (
               <Link key={e.id} href={e.lastLessonId ? `/learn/${e.course.slug}/${e.lastLessonId}` : `/courses/${e.course.slug}`} className="flex items-center gap-4 rounded-2xl border border-sand bg-parchment p-4 hover:border-gold-400">
-                <div className="w-28 shrink-0 overflow-hidden rounded-lg"><CourseCover title={e.course.title} titleSanskrit={null} image={e.course.coverImage} seed={e.course.slug} /></div>
+                <div className="w-28 shrink-0 overflow-hidden rounded-lg"><CourseCover title={e.course.title} image={e.course.coverImage} className="h-16 px-0 text-center text-xs before:hidden after:hidden [&_.leaf-rule]:border-0 [&_span]:text-xs [&_span]:leading-tight" /></div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{e.course.title}</p>
                   <Progress value={e.progressPercent} className="mt-2" />

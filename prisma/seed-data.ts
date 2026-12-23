@@ -28,10 +28,10 @@ export type SeedCourse = {
 
 export const CATEGORIES = [
   { slug: "vedas-vedic-chanting", name: "Vedas & Vedic Chanting", nameSanskrit: "वेदपाठः", icon: "Flame", accentColor: "#7a1f1f", description: "Learn the Rudram, the great Suktas and Sandhyavandanam with correct svara, pronunciation and meaning." },
-  { slug: "stotrams", name: "Stotrams", nameSanskrit: "स्तोत्राणि", icon: "Music", accentColor: "#9c430f", description: "Devotional hymns from the Sahasranamams to Soundarya Lahari, taught line by line." },
-  { slug: "bhagavad-gita", name: "Bhagavad Gita", nameSanskrit: "श्रीमद्भगवद्गीता", icon: "BookOpen", accentColor: "#5c1616", description: "All 18 chapters, verse by verse: shloka, transliteration, word meanings, translation and commentary." },
-  { slug: "mantras", name: "Mantras", nameSanskrit: "मन्त्राः", icon: "Sparkles", accentColor: "#7d3613", description: "Learn the meaning, pronunciation and traditional context of essential mantras." },
-  { slug: "sanskrit-learning", name: "Sanskrit Learning", nameSanskrit: "संस्कृतम्", icon: "Languages", accentColor: "#4a2b16", description: "From the alphabet to Sandhi, Samasa and reading shlokas independently." },
+  { slug: "stotrams", name: "Stotrams", nameSanskrit: "स्तोत्राणि", icon: "Music", accentColor: "#b34d0c", description: "Devotional hymns from the Sahasranamams to Soundarya Lahari, taught line by line." },
+  { slug: "bhagavad-gita", name: "Bhagavad Gita", nameSanskrit: "श्रीमद्भगवद्गीता", icon: "BookOpen", accentColor: "#2b2622", description: "All 18 chapters, verse by verse: shloka, transliteration, word meanings, translation and commentary." },
+  { slug: "mantras", name: "Mantras", nameSanskrit: "मन्त्राः", icon: "Sparkles", accentColor: "#85601f", description: "Learn the meaning, pronunciation and traditional context of essential mantras." },
+  { slug: "sanskrit-learning", name: "Sanskrit Learning", nameSanskrit: "संस्कृतम्", icon: "Languages", accentColor: "#e3cd92", description: "From the alphabet to Sandhi, Samasa and reading shlokas independently." },
 ];
 
 export const INSTRUCTORS = [

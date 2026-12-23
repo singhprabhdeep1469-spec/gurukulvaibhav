@@ -1,37 +1,41 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Menu } from "lucide-react";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { useRef } from "react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LampMark } from "@/components/brand/logo";
 
-export function MobileNav({ nav, signedIn }: { nav: { href: string; label: string }[]; signedIn: boolean }) {
-  const [open, setOpen] = useState(false);
+/** Phone menu. A native popover, so it opens before any script has loaded. */
+export function MobileNav({ nav, signedIn, signUpOpen }: { nav: { href: string; label: string }[]; signedIn: boolean; signUpOpen: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const link = "flex min-h-13 items-center border-b border-sand font-display text-2xl text-maroon-800";
+  const small = "flex min-h-11 items-center text-lg text-charcoal";
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu"><Menu /></Button>
-      </DialogTrigger>
-      <DialogContent title="Menu" side="left">
-        <nav className="flex flex-col gap-1" onClick={() => setOpen(false)}>
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2.5 text-base text-charcoal hover:bg-cream">{n.label}</Link>
-          ))}
-          <Link href="/search" className="rounded-lg px-3 py-2.5 text-base text-charcoal hover:bg-cream">Search</Link>
-          <div className="my-3 h-px bg-sand" />
-          {signedIn ? (
-            <>
-              <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-base text-charcoal hover:bg-cream">Dashboard</Link>
-              <Link href="/my-learning" className="rounded-lg px-3 py-2.5 text-base text-charcoal hover:bg-cream">My learning</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="rounded-lg px-3 py-2.5 text-base text-charcoal hover:bg-cream">Sign in</Link>
-              <Link href="/register" className="rounded-lg px-3 py-2.5 text-base font-medium text-saffron-700 hover:bg-cream">Create free account</Link>
-            </>
-          )}
+    <>
+      <Button type="button" variant="ghost" size="icon" className="size-11 lg:hidden [&_svg]:size-6" aria-label="Open menu" popoverTarget="site-menu"><Menu /></Button>
+      <div id="site-menu" ref={ref} popover="auto" className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[86vw] max-w-sm overflow-y-auto border-0 bg-ivory p-5 text-charcoal shadow-2xl backdrop:bg-ink/60">
+        <div className="mb-4 flex items-center justify-between">
+          <LampMark />
+          <Button type="button" variant="ghost" size="icon" className="size-11 [&_svg]:size-6" aria-label="Close menu" popoverTarget="site-menu" popoverTargetAction="hide"><X /></Button>
+        </div>
+        <nav aria-label="Menu" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) ref.current?.hidePopover(); }}>
+          {nav.map((n) => <Link key={n.href} href={n.href} className={link}>{n.label}</Link>)}
+          <div className="mt-6">
+            <Link href="/search" className={small}>Search</Link>
+            {signedIn ? (
+              <>
+                <Link href="/dashboard" className={small}>Dashboard</Link>
+                <Link href="/my-learning" className={small}>My learning</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className={small}>Sign in</Link>
+                {signUpOpen ? <Link href="/register" className={small}>Create a free account</Link> : null}
+              </>
+            )}
+          </div>
         </nav>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </>
   );
 }
