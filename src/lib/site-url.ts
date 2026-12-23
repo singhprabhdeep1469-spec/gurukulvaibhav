@@ -3,11 +3,18 @@
  * Edge-safe (used by middleware): no Node APIs, only literal `process.env.X` reads.
  */
 
-/** Public address of the site, without a trailing slash. On Vercel it defaults to the project's production address. */
+/** Netlify sets NETLIFY while it builds, and SITE_ID both then and while the site runs. */
+const onNetlify = () => Boolean(process.env.NETLIFY || process.env.SITE_ID);
+
+/** True on hosts that run the app without a lasting disk (Vercel, Netlify). */
+export const isServerless = () => Boolean(process.env.VERCEL) || onNetlify();
+
+/** Public address of the site, without a trailing slash. Vercel and Netlify both tell the app its main address. */
 export function siteUrl() {
   const explicit = process.env.APP_URL?.trim();
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  return (explicit || (vercel ? `https://${vercel}` : "http://localhost:3000")).replace(/\/+$/, "");
+  const host = vercel ? `https://${vercel}` : onNetlify() ? process.env.URL : undefined;
+  return (explicit || host || "http://localhost:3000").replace(/\/+$/, "");
 }
 
 /**

@@ -5,6 +5,7 @@ import path from "path";
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
+import { isServerless } from "@/lib/site-url";
 
 export type Visibility = "public" | "private";
 
@@ -23,8 +24,8 @@ export interface StorageProvider {
 
 export const LOCAL_STORAGE_ROOT = path.join(process.cwd(), "storage");
 
-/** Vercel has no lasting disk, so files need S3/R2 there. */
-export const uploadsUnavailable = () => env().STORAGE_PROVIDER === "local" && Boolean(process.env.VERCEL);
+/** Vercel and Netlify have no lasting disk, so files need S3/R2 there. */
+export const uploadsUnavailable = () => env().STORAGE_PROVIDER === "local" && isServerless();
 export const UPLOADS_MESSAGE = "Uploads are not connected yet. Add file storage first (docs/DEPLOYMENT.md, step 4).";
 
 /** HMAC helpers used by the local provider (and local video) for signed, expiring URLs. */

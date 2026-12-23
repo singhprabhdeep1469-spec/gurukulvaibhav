@@ -1,0 +1,8 @@
+# Netlify settings. The build also prepares the database (prisma/setup.ts), on the live site only.
+[build]
+  command = "npm run vercel-build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

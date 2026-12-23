@@ -1,5 +1,5 @@
 /**
- * Prepares a live site. Runs before every production build on Vercel (`npm run vercel-build`):
+ * Prepares a live site. Runs before every production build on Vercel and Netlify (`npm run vercel-build`):
  *   1. applies database migrations,
  *   2. creates the first administrator from ADMIN_EMAIL and ADMIN_PASSWORD,
  *   3. fills an empty database with the categories, FAQs and DRAFT course outlines.
@@ -93,11 +93,21 @@ async function addStarterContent(db: PrismaClient) {
   console.log(`✓ Added ${CATEGORIES.length} categories and ${COURSES.length} draft course outlines`);
 }
 
+/** Only the real site may change the database: test builds of branches and pull requests must not. */
+function isPreviewBuild() {
+  const context = process.env.VERCEL_ENV || (process.env.NETLIFY ? process.env.CONTEXT : undefined);
+  return Boolean(context) && context !== "production";
+}
+
+/** Migrations need a direct connection. Neon gives it separately, or as the pooled address without "-pooler". */
+function directUrl(pooled: string) {
+  return process.env.DATABASE_URL_UNPOOLED || pooled.replace(/^([^/]*\/\/[^/]*)-pooler(\.[^/]*neon\.tech)/, "$1$2");
+}
+
 async function main() {
-  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return console.log("Preview build: database left untouched");
-  if (!process.env.DATABASE_URL) stop("no database is connected. In Vercel, open Storage, create a Neon Postgres database, connect it to this project, then redeploy.");
-  // Migrations need a direct connection. Neon provides it as DATABASE_URL_UNPOOLED.
-  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  if (isPreviewBuild()) return console.log("Preview build: database left untouched");
+  if (!process.env.DATABASE_URL) stop("no database is connected. Set DATABASE_URL to your Postgres address (on Vercel, Storage can create a Neon database for you), then deploy again.");
+  const url = directUrl(process.env.DATABASE_URL);
   execFileSync("npx", ["prisma", "migrate", "deploy"], { stdio: "inherit", env: { ...process.env, DATABASE_URL: url } });
   const db = new PrismaClient({ datasourceUrl: url });
   try {

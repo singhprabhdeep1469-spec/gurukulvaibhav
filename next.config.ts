@@ -38,6 +38,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Netlify builds on Ubuntu but runs on Amazon Linux: leave the build machine's database engine out of the upload.
+  ...(process.env.NETLIFY ? { outputFileTracingExcludes: { "**": ["node_modules/.prisma/client/libquery_engine-debian*", "node_modules/typescript/**"] } } : {}),
   async headers() {
     return [
       {

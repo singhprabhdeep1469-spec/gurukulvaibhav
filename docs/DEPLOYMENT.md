@@ -27,6 +27,19 @@ then delete `ADMIN_RESET`.
 
 **Plan:** Vercel's free Hobby plan is for personal, non-commercial use. Move to a paid plan before you sell courses.
 
+## Netlify instead of Vercel (free, and selling is allowed)
+
+`netlify.toml` holds the settings, so Netlify needs three values only.
+
+1. On Neon, create a **Free** project in **AWS US East (Ohio)** and copy its connection string. The region matters:
+   Netlify's Free plan runs the site in Ohio, and with the database in Singapore some pages took nearly four seconds in a test.
+2. On Netlify, import this repository and add `DATABASE_URL` (that connection string), `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+3. Deploy. The first production build prepares the database, exactly as on Vercel. Test builds never touch it.
+
+**Limits of the Free plan:** 300 credits a month, with no overage charge. When they run out, every site on the account is
+paused until the next month. A production deploy costs 15 credits and 1 GB of traffic costs 20, so group code changes together.
+Choosing another region needs a Pro plan. The daily job in step 5 needs an outside scheduler there.
+
 ## 1. Database (only if you set things up by hand)
 1. Create a Postgres 14+ database and set `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct, used for migrations).
    Neon and the Vercel integration provide both.

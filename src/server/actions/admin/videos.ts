@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { isServerless } from "@/lib/site-url";
 import { type ActionResult, UserFacingError, zCheckbox, zOptional } from "@/lib/actions";
 import { applyAssetUpdate, defaultUploadProvider, syncAsset, videoProvider, type DirectUpload } from "@/lib/video";
 import { storage } from "@/lib/storage";
@@ -15,7 +16,7 @@ export async function createVideoUpload(input: { title: string; filename: string
     const d = z.object({ title: z.string().trim().min(2).max(200), filename: z.string().max(255), sizeBytes: z.number().int().positive().max(MAX_VIDEO_BYTES), contentType: z.string().max(100) }).parse(input);
     if (d.contentType && !d.contentType.startsWith("video/")) throw new UserFacingError("Please choose a video file.");
     const provider = defaultUploadProvider();
-    if (provider === "LOCAL" && process.env.VERCEL) throw new UserFacingError("Video uploads are not connected yet. Add a video service first (docs/DEPLOYMENT.md, step 4).");
+    if (provider === "LOCAL" && isServerless()) throw new UserFacingError("Video uploads are not connected yet. Add a video service first (docs/DEPLOYMENT.md, step 4).");
     const asset = await db.videoAsset.create({ data: { title: d.title, provider, status: "WAITING_UPLOAD", originalFilename: d.filename, sizeBytes: BigInt(d.sizeBytes), createdById: ctx.userId } });
     try {
       const upload = await videoProvider(provider).createDirectUpload({ assetRowId: asset.id, title: d.title, filename: d.filename, sizeBytes: d.sizeBytes, contentType: d.contentType, origin: env().APP_URL });

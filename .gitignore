@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local uploads (development storage provider)
 /storage/
+
+# netlify
+.netlify

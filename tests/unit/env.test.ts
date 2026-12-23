@@ -22,6 +22,14 @@ describe("live-site defaults", () => {
     expect(m.paymentsOpen()).toBe(false);
     expect(m.emailReady()).toBe(false);
   });
+  it("uses the address Netlify gives, and never keeps uploads on its disk", async () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    vi.stubEnv("SITE_ID", "site");
+    vi.stubEnv("URL", "https://gurukul.netlify.example/");
+    const m = await load();
+    expect(m.env().APP_URL).toBe("https://gurukul.netlify.example");
+    expect((await import("@/lib/site-url")).isServerless()).toBe(true);
+  });
   it("turns services on when their keys arrive", async () => {
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_x");
     vi.stubEnv("RAZORPAY_KEY_SECRET", "secret");
